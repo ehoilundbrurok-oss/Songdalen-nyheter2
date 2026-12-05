@@ -1,0 +1,2 @@
+import {requireAdmin} from "@/lib/auth"; import ArticleForm from "@/components/ArticleForm";
+export default async function NewArticle(){const {profile}=await requireAdmin();return <main className="wrap"><div className="adminlayout"><aside className="adminside"><b>SONGDALEN CMS</b><a href="/admin">Oversikt</a><a href="/">Se nettavisen</a></aside><section><h1>Opprett artikkel</h1><ArticleForm author={profile.display_name||"Redaksjonen"}/></section></div></main>}

@@ -1,0 +1,6 @@
+import "./globals.css";
+import type { Metadata } from "next";
+import Link from "next/link";
+export const metadata: Metadata = { title: "Songdalen Nyheter – lokale nyheter, Norge og verden", description: "Nyheter fra Songdalen og resten av Norge." };
+const nav=["Songdalen","Norge","Sport","Økonomi","Kultur","Politikk"];
+export default function RootLayout({children}:{children:React.ReactNode}) { return <html lang="no"><body><div className="topline"><div className="wrap">LOKALE NYHETER · NORGE · SPORT</div></div><header className="wrap"><div className="masthead"><Link href="/" className="brand"><span className="brandmark">S</span><span className="brandname">SONGDALEN NYHETER<small>NYHETER NÆR DEG</small></span></Link><Link className="login" href="/login">LOGIN　↗</Link></div><nav className="nav"><Link href="/">Forside</Link>{nav.map(n=><Link key={n} href={"/kategori/"+n.toLowerCase()}>{n}</Link>)}<Link href="/tips">Tips oss</Link></nav></header>{children}<footer className="footer"><div className="wrap"><div className="brand"><span className="brandmark">S</span><span className="brandname">SONGDALEN NYHETER</span></div><p>Uavhengig lokaljournalistikk. Nyheter fra Songdalen og regionen.</p><p>Tips redaksjonen · redaksjon@songdalen-nyheter.no</p><small>© {new Date().getFullYear()} Songdalen Nyheter</small></div></footer></body></html> }
