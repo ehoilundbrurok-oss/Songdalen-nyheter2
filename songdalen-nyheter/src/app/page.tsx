@@ -35,16 +35,23 @@ if (articlesError) {
   const excludedIds = (settings?.excluded_latest_ids ?? []) as string[];
   const priorityIds = (settings?.priority_latest_ids ?? []) as string[];
 
-  const availableLatest = list.filter(
-    (a) => a.id !== hero?.id && !excludedIds.includes(a.id)
-  );
+const latest = list
+  .filter(
+    (article) =>
+      article.id !== hero?.id &&
+      !excludedIds.includes(article.id)
+  )
+  .sort((a, b) => {
+    const aPriority = priorityIds.indexOf(a.id);
+    const bPriority = priorityIds.indexOf(b.id);
 
-  const latest = [
-    ...priorityIds
-      .map((id) => availableLatest.find((a) => a.id === id))
-      .filter((a) => a !== undefined),
-    ...availableLatest.filter((a) => !priorityIds.includes(a.id)),
-  ].slice(0, 8);
+    if (aPriority === -1 && bPriority === -1) return 0;
+    if (aPriority === -1) return 1;
+    if (bPriority === -1) return -1;
+
+    return aPriority - bPriority;
+  })
+  .slice(0, 8);
 
   const latestIds = new Set(latest.map((a) => a.id));
 
