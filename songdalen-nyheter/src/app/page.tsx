@@ -1,5 +1,4 @@
 
-
 import Link from "next/link";
 import ArticleCard from "@/components/ArticleCard";
 import { createClient } from "@/lib/supabase/server";
@@ -39,7 +38,7 @@ export default async function Home() {
   const latest = [
     ...priorityIds
       .map((id) => availableLatest.find((a) => a.id === id))
-      .filter((a) => Boolean(a)),
+      .filter((a) => a !== undefined),
     ...availableLatest.filter((a) => !priorityIds.includes(a.id)),
   ].slice(0, 8);
 
