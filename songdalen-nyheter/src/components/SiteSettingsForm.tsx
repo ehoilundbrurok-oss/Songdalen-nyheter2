@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from "react";
@@ -47,17 +48,50 @@ export default function SiteSettingsForm({
 
     try {
       const supabase = createClient();
-      const { error } = await supabase.from("site_settings").upsert({
-        id: "main",
-        settings: values,
-        updated_at: new Date().toISOString(),
-      });
+
+      const { data: userData, error: userError } =
+        await supabase.auth.getUser();
+
+      if (userError) throw userError;
+
+      if (!userData.user) {
+        throw new Error("Du må være logget inn for å lagre.");
+      }
+
+      const { error } = await supabase
+        .from("site_settings")
+        .upsert(
+          {
+            id: "main",
+            settings: values,
+            updated_at: new Date().toISOString(),
+          },
+          { onConflict: "id" }
+        );
 
       if (error) throw error;
-      setMessage("Endringene er lagret!");
+
+      const { data, error: readError } = await supabase
+        .from("site_settings")
+        .select("settings")
+        .eq("id", "main")
+        .single();
+
+      if (readError) throw readError;
+
+      if (!data?.settings) {
+        throw new Error("Innstillingene ble ikke funnet etter lagring.");
+      }
+
+      setValues({ ...defaults, ...data.settings });
+      setMessage("Lagret og kontrollert! Endringene ligger i databasen.");
     } catch (error) {
-      console.error(error);
-      setMessage("Kunne ikke lagre. Kontroller innlogging og tilganger.");
+      console.error("[SITE SETTINGS SAVE]", error);
+      setMessage(
+        error instanceof Error
+          ? `Lagring feilet: ${error.message}`
+          : "Lagring feilet. Se feilen i konsollen."
+      );
     } finally {
       setSaving(false);
     }
@@ -89,7 +123,12 @@ export default function SiteSettingsForm({
         </label>
       ))}
 
-      <button className="primary" onClick={save} disabled={saving}>
+      <button
+        type="button"
+        className="primary"
+        onClick={save}
+        disabled={saving}
+      >
         {saving ? "Lagrer..." : "Lagre endringer"}
       </button>
 
