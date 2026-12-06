@@ -21,8 +21,8 @@ export default async function CategoryPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const category = categories[slug.toLowerCase()];
-
+const normalizedSlug = decodeURIComponent(slug).toLowerCase();
+const category = categories[normalizedSlug];
   if (!category) {
     notFound();
   }
