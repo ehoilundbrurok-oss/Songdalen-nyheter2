@@ -22,6 +22,7 @@ export default async function Home() {
     .maybeSingle();
 
   const list = articles ?? [];
+  console.log("ANTALL ARTIKLER:", list.length);
 
   const hero =
     list.find((a) => a.id === settings?.hero_article_id) ??
