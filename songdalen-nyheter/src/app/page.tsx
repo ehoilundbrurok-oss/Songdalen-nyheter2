@@ -1,4 +1,5 @@
 
+
 import Link from "next/link";
 import ArticleCard from "@/components/ArticleCard";
 import { createClient } from "@/lib/supabase/server";
@@ -10,24 +11,43 @@ export default async function Home() {
 
   const { data: articles } = await db
     .from("articles")
-    .select("slug,title,excerpt,image_url,category,published_at,is_featured")
+    .select("slug,id,title,excerpt,image_url,category,published_at,is_featured")
     .eq("status", "published")
     .order("published_at", { ascending: false })
-    .limit(20);
+    .limit(50);
+
+  const { data: settings } = await db
+    .from("frontpage_settings")
+    .select("*")
+    .eq("id", "main")
+    .maybeSingle();
 
   const list = articles ?? [];
-  const hero = list.find((a) => a.is_featured) ?? list[0];
 
-  const latest = list
-    .filter((a) => a.slug !== hero?.slug)
-    .slice(0, 6);
+  const hero =
+    list.find((a) => a.id === settings?.hero_article_id) ??
+    list.find((a) => a.is_featured) ??
+    list[0];
 
-  const usedSlugs = new Set([
-    hero?.slug,
-    ...latest.map((a) => a.slug),
-  ]);
+  const excludedIds = (settings?.excluded_latest_ids ?? []) as string[];
+  const priorityIds = (settings?.priority_latest_ids ?? []) as string[];
 
-  const rest = list.filter((a) => !usedSlugs.has(a.slug));
+  const availableLatest = list.filter(
+    (a) => a.id !== hero?.id && !excludedIds.includes(a.id)
+  );
+
+  const latest = [
+    ...priorityIds
+      .map((id) => availableLatest.find((a) => a.id === id))
+      .filter((a) => Boolean(a)),
+    ...availableLatest.filter((a) => !priorityIds.includes(a.id)),
+  ].slice(0, 8);
+
+  const latestIds = new Set(latest.map((a) => a.id));
+
+  const rest = list.filter(
+    (a) => a.id !== hero?.id && !latestIds.has(a.id)
+  );
 
   return (
     <main className="wrap">
@@ -46,6 +66,7 @@ export default async function Home() {
               <h1>{hero.title}</h1>
               <p className="lead">{hero.excerpt}</p>
             </Link>
+
             <div className="byline">
               Publisert{" "}
               {hero.published_at
@@ -58,7 +79,7 @@ export default async function Home() {
             <h2>Siste nytt</h2>
 
             {latest.map((a) => (
-              <article className="latest-news-item" key={a.slug}>
+              <article className="latest-news-item" key={a.id}>
                 <div className="latest-time">
                   {a.published_at
                     ? new Date(a.published_at).toLocaleTimeString(
@@ -74,9 +95,7 @@ export default async function Home() {
               </article>
             ))}
 
-            {latest.length === 0 && (
-              <p>Ingen flere nyheter ennå.</p>
-            )}
+            {latest.length === 0 && <p>Ingen siste nytt ennå.</p>}
           </aside>
         </section>
       ) : (
