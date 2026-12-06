@@ -8,13 +8,16 @@ export const dynamic = "force-dynamic";
 export default async function Home() {
   const db = await createClient();
 
-  const { data: articles } = await db
-    .from("articles")
-    .select("slug,id,title,excerpt,image_url,category,published_at,is_featured")
-    .eq("status", "published")
-    .order("published_at", { ascending: false })
-    .limit(50);
+const { data: articles, error: articlesError } = await db
+  .from("articles")
+  .select("slug,id,title,excerpt,image_url,category,published_at,is_featured")
+  .eq("status", "published")
+  .order("published_at", { ascending: false })
+  .limit(50);
 
+if (articlesError) {
+  console.error("FEIL VED HENTING AV ARTIKLER:", articlesError.message);
+}
   const { data: settings } = await db
     .from("frontpage_settings")
     .select("*")
