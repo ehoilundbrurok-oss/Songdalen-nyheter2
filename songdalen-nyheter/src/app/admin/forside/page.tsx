@@ -1,23 +1,32 @@
 
 import Link from "next/link";
 import { requireAdmin } from "@/lib/auth";
+import FrontpageSettingsForm from "@/components/FrontpageSettingsForm";
 
 export const dynamic = "force-dynamic";
 
 export default async function FrontpageAdmin() {
   const { supabase } = await requireAdmin();
 
-  const { data: articles } = await supabase
+  const { data: articles, error: articlesError } = await supabase
     .from("articles")
-    .select("id,title,status,is_featured,published_at")
+    .select("id,title")
     .eq("status", "published")
     .order("published_at", { ascending: false });
 
-  const { data: settings } = await supabase
+  if (articlesError) {
+    throw new Error("Kunne ikke hente artiklene.");
+  }
+
+  const { data: settings, error: settingsError } = await supabase
     .from("frontpage_settings")
     .select("*")
     .eq("id", "main")
     .maybeSingle();
+
+  if (settingsError) {
+    throw new Error("Kunne ikke hente forsideinnstillingene.");
+  }
 
   return (
     <main className="wrap">
@@ -26,25 +35,12 @@ export default async function FrontpageAdmin() {
         <Link href="/admin">← Tilbake til admin</Link>
       </div>
 
-      <section className="panel">
-        <h2>Velg hovedsak og siste nytt</h2>
-        <p>
-          Her skal du kunne styre hvilken artikkel som vises som hovedsak
-          og hvilke artikler som vises i listen Siste nytt.
-        </p>
-
-        <p>
-          Antall publiserte artikler: {articles?.length ?? 0}
-        </p>
-
-        <p>
-          Lagrede forsideinnstillinger: {settings ? "Ja" : "Ingen ennå"}
-        </p>
-
-        <p>
-          Neste steg er å legge til valg og lagring for artiklene.
-        </p>
-      </section>
+      <FrontpageSettingsForm
+        articles={articles ?? []}
+        initialHeroId={settings?.hero_article_id ?? null}
+        initialExcludedIds={settings?.excluded_latest_ids ?? []}
+        initialPriorityIds={settings?.priority_latest_ids ?? []}
+      />
     </main>
   );
 }
